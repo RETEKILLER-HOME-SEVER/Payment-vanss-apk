@@ -11,6 +11,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Cari folder proyek otomatis (kalau diunggah sebagai ZIP atau di dalam sub-folder)
+      - name: Cari proyek
+        id: find
+        run: |
+          for z in $(find . -maxdepth 2 -iname "*.zip" -not -path "./.git/*"); do
+            echo "Ekstrak $z"; unzip -oq "$z" -d "$(dirname "$z")/_ex_$(basename "$z" .zip)"
+          done
+          S=$(find . -name settings.gradle.kts -not -path "./.git/*" | head -n1)
+          if [ -z "$S" ]; then
+            echo "::error::settings.gradle.kts tidak ditemukan. Isi repositori:"; find . -not -path "./.git/*" | head -50; exit 1
+          fi
+          D=$(dirname "$S"); echo "Proyek di: $D"
+          echo "dir=$D" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -23,10 +37,11 @@ jobs:
           gradle-version: 8.7
 
       - name: Build APK
+        working-directory: ${{ steps.find.outputs.dir }}
         run: gradle :app:assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: PAY-VANSS-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.find.outputs.dir }}/app/build/outputs/apk/debug/app-debug.apk
