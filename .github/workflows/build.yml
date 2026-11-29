@@ -30,7 +30,9 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
+      # SDK Android sudah ada di runner; cukup terima lisensi
+      - name: Terima lisensi Android
+        run: yes | sdkmanager --licenses > /dev/null || true
 
       - uses: gradle/actions/setup-gradle@v4
         with:
